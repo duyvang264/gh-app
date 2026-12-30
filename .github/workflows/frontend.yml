@@ -1,13 +1,15 @@
 name: Frontend
 on:
   push:
-    branches: [main]
+    branches: [main, fe-02]
   pull_request:
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: "1"
     steps:
       - uses: actions/checkout@v5
         with:
@@ -21,3 +23,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run test:components
+      - run: npm run build-storybook

@@ -1,0 +1,218 @@
+@import "tailwindcss" source("./");
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* GoldHealth implementation binding §2. Preserve shared semantic aliases. */
+:root {
+  --background: #f7f8fb;
+  --foreground: #171b22;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --primary: #1c74c4;
+  --primary-foreground: #ffffff;
+  --secondary: #eff1f5;
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: #656c7b;
+  --accent: #f7f8fb;
+  --accent-foreground: var(--foreground);
+  --destructive: #c0332f;
+  --destructive-foreground: var(--primary-foreground);
+  --border: #e2e5ec;
+  --input: #878fa1;
+  --ring: #1c74c4;
+  --radius: 6px;
+  --nav-bg: #121d2e;
+  --nav-bghover: #1b2942;
+  --nav-bgactive: #263858;
+  --nav-border: #263858;
+  --nav-text: #ffffff;
+  --nav-textmuted: #9aacc9;
+  --nav-textactive: #ffffff;
+  --nav-indicator: #4593e0;
+  --nav-focus: #7fb6ef;
+  --success-50: #edf8f2;
+  --success-100: #d2eddf;
+  --success-500: #17805a;
+  --success-600: #12684a;
+  --success-700: #0e533b;
+  --warning-50: #fdf6ea;
+  --warning-100: #f8e6c4;
+  --warning-500: #9b670e;
+  --warning-600: #7f540b;
+  --warning-700: #674409;
+  --error-50: #fdf1f1;
+  --error-100: #f8dada;
+  --error-500: #c0332f;
+  --error-600: #9f2926;
+  --error-700: #7f211f;
+  --surface-selected: #edf5fd;
+  --surface-brand: #121d2e;
+  --surface-brand-subtle: #f1f4fa;
+  --overlay: rgba(18, 29, 46, 0.55);
+  --text-heading: #121d2e;
+  --text-secondary: #545c6b;
+  --text-disabled: #878fa1;
+  --text-link: #145ea3;
+  --text-link-hover: #114c85;
+  --text-on-brand: #ffffff;
+  --border-subtle: #eff1f5;
+  --border-error: #c0332f;
+  --primary-hover: #145ea3;
+  --primary-active: #114c85;
+  --primary-subtle: #edf5fd;
+  --primary-subtle-hover: #d6e8fb;
+  --destructive-hover: #9f2926;
+  --disabled: #e2e5ec;
+  --disabled-text: #656c7b;
+}
+@theme inline {
+  --color-*: initial;
+  --breakpoint-*: initial;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --radius-sm: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 9999px;
+  --radius-md: var(--radius);
+  --spacing: 0.25rem;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-nav-bg: var(--nav-bg);
+  --color-nav-bghover: var(--nav-bghover);
+  --color-nav-bgactive: var(--nav-bgactive);
+  --color-nav-border: var(--nav-border);
+  --color-nav-text: var(--nav-text);
+  --color-nav-textmuted: var(--nav-textmuted);
+  --color-nav-textactive: var(--nav-textactive);
+  --color-nav-indicator: var(--nav-indicator);
+  --color-nav-focus: var(--nav-focus);
+  --color-success-50: var(--success-50);
+  --color-success-100: var(--success-100);
+  --color-success-500: var(--success-500);
+  --color-success-600: var(--success-600);
+  --color-success-700: var(--success-700);
+  --color-warning-50: var(--warning-50);
+  --color-warning-100: var(--warning-100);
+  --color-warning-500: var(--warning-500);
+  --color-warning-600: var(--warning-600);
+  --color-warning-700: var(--warning-700);
+  --color-error-50: var(--error-50);
+  --color-error-100: var(--error-100);
+  --color-error-500: var(--error-500);
+  --color-error-600: var(--error-600);
+  --color-error-700: var(--error-700);
+  --color-surface-selected: var(--surface-selected);
+  --color-surface-brand: var(--surface-brand);
+  --color-surface-brand-subtle: var(--surface-brand-subtle);
+  --color-overlay: var(--overlay);
+  --color-text-heading: var(--text-heading);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-disabled: var(--text-disabled);
+  --color-text-link: var(--text-link);
+  --color-text-link-hover: var(--text-link-hover);
+  --color-text-on-brand: var(--text-on-brand);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-error: var(--border-error);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-primary-subtle-hover: var(--primary-subtle-hover);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-disabled: var(--disabled);
+  --color-disabled-text: var(--disabled-text);
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 30px;
+  --shadow-none: none;
+  --shadow-sm: 0 1px 2px 0 rgba(18, 29, 46, 0.06);
+  --shadow-md: 0 4px 8px -2px rgba(18, 29, 46, 0.1);
+  --shadow-lg: 0 12px 24px -6px rgba(18, 29, 46, 0.14);
+  --shadow-focus: 0 0 0 3px rgba(28, 116, 196, 0.35);
+  --shadow-focusInverse: 0 0 0 3px rgba(127, 182, 239, 0.45);
+  --spacing-control-sm: 32px;
+  --spacing-control-md: 40px;
+  --spacing-control-lg: 48px;
+  --spacing-icon-sm: 16px;
+  --spacing-icon-md: 20px;
+  --spacing-icon-lg: 24px;
+  --spacing-row-compact: 40px;
+  --spacing-row-default: 48px;
+  --spacing-sidebar-expanded: 240px;
+  --spacing-sidebar-collapsed: 64px;
+  --spacing-header-default: 56px;
+  --spacing-container-form: 640px;
+  --spacing-container-content: 1280px;
+  --spacing-modal-sm: 400px;
+  --spacing-modal-md: 560px;
+  --spacing-modal-lg: 800px;
+}
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-sm leading-normal;
+  }
+  h1 {
+    @apply text-2xl font-semibold leading-tight text-text-heading;
+  }
+  h2 {
+    @apply text-lg font-semibold leading-tight text-text-heading;
+  }
+  a {
+    @apply text-text-link underline hover:text-text-link-hover;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+    @apply shadow-focus;
+  }
+  [data-surface="nav"] :focus-visible {
+    outline-color: var(--nav-focus);
+    @apply shadow-focusInverse;
+  }
+}
+@utility type-body {
+  @apply text-sm font-normal leading-normal;
+}
+@utility type-strong {
+  @apply text-sm font-medium leading-normal;
+}
+@utility type-label {
+  @apply text-sm font-medium leading-normal;
+}
+@utility type-caption {
+  @apply text-xs font-normal leading-normal;
+}
+@utility type-data {
+  @apply text-sm font-mono font-normal leading-normal;
+}
+@utility type-title {
+  @apply text-2xl font-semibold leading-tight;
+}
+@utility type-section {
+  @apply text-lg font-semibold leading-tight;
+}
