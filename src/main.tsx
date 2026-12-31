@@ -8,10 +8,14 @@ async function start() {
     import.meta.env.DEV && import.meta.env.MODE === "fixture"
       ? (await import("./fixture")).fixture("ALPHA")
       : { session: null };
+  const element =
+    import.meta.env.DEV && import.meta.env.MODE === "e2e" ? (
+      (await import("../e2e/Session")).fixtureElement()
+    ) : (
+      <App {...props} />
+    );
   createRoot(document.getElementById("root")!).render(
-    <RouterProvider
-      router={createBrowserRouter([{ path: "*", element: <App {...props} /> }])}
-    />,
+    <RouterProvider router={createBrowserRouter([{ path: "*", element }])} />,
   );
 }
 void start();

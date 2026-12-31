@@ -13,6 +13,8 @@
     "src",
     "vite.config.ts",
     ".storybook/**/*.ts",
+    "e2e",
+    "playwright.config.ts",
     "vitest.stories.ts"
   ]
 }

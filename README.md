@@ -33,3 +33,16 @@ Optional MCP checks use `GH_STORYBOOK_MCP=1 npm run storybook` with http://127.0
 Run `npm run dev:fixture` and open /patients. Use the Patient/Registry stories for read restrictions, create-only access, a stale edit, a blocked deletion, empty results and server failures. All examples are synthetic. The record ending in 003 simulates blocked deletion. Fixture audit and FHIR views are illustrative subsets. No browser storage is used.
 
 Pass the trusted MRN issuer URI as the App issuer prop alongside each immutable session, or set VITE_MRN_SYSTEM for a single issuer. This is the identifier namespace, never a tenant selector. Editing requires the issuer. The API remains responsible for field filtering, confirming issuer ownership, version checks, audit and preserving protected data on replacement. This branch does not connect a live identity provider or backend.
+
+## FE-04 synthetic browser tests
+
+After npm ci, run `npx playwright install --only-shell chromium` and `npm run test:e2e`.
+Playwright starts its own development server on 127.0.0.1 port 4177.
+Each test gets isolated ALPHA and BETA stores. Tabs within a test share those
+stores for concurrent edits. Only synthetic identities and records are allowed.
+This suite exercises browser behavior independently of Keycloak and backend CI.
+
+The independent GitHub Actions job `e2e-fixture` installs Chromium with Linux
+dependencies. On failure it retains only synthetic trace archives for three days.
+Inspect a failure locally with `npx playwright show-trace test-results/<case>/trace.zip`.
+Never point this harness at live data or supply real credentials.
