@@ -3,11 +3,11 @@
 Use Node 24.24.0 from .nvmrc and install npm with `npm install --global npm@11.21.3`.
 Run `npm ci`, `npm run typecheck`, `npm test` and `npm run build` in order.
 
-Run `npm run dev:fixture` and open /patients. Follow the synthetic record to detail and edit, or open /patients/new. Create and edit are route shells. No writes are enabled. The in-memory REST transport is development-only. Tests exercise both ALPHA and BETA.
+Run `npm run dev:fixture` and open /patients. Follow the synthetic record to detail and edit, or open /patients/new. Changes stay in memory until reload. Use the synthetic fixture to create, edit, deactivate, reactivate and soft-delete records. The in-memory REST transport is development-only. Tests exercise both ALPHA and BETA.
 
 Normal startup is signed out pending identity integration. Supply an immutable authenticated Session to App from the identity provider and replace it on session changes. Never derive permissions or tenant from navigation. The API must enforce authorization. Configure VITE_API_BASE_URL as a same-origin path such as /api/v1 without a trailing slash. Keep secrets out of Vite variables. Serve SPA routes with an index.html fallback and forward API paths separately.
 
-The Frontend workflow checks main and fe-02 pushes and pull requests on Ubuntu 24.04. Fixture tests do not exercise Keycloak or a live backend.
+The Frontend workflow checks main, fe-02 and fe-03 pushes and pull requests on Ubuntu 24.04. Fixture tests do not exercise Keycloak or a live backend.
 
 ## FE-02 · Component review
 
@@ -27,3 +27,9 @@ These are existing reference exports. Find each source under design-system/compo
 The [shadcn configuration](components.json) uses the default registry. Review `npx shadcn view button input table dialog tooltip` and `npx shadcn add button input table dialog tooltip --dry-run` before updates. The local adaptations use GoldHealth names, variants and token classes, Radix Dialog and Tooltip, and the local cn helper. Avoid overwriting these files with a second set of primitives.
 
 Optional MCP checks use `GH_STORYBOOK_MCP=1 npm run storybook` with http://127.0.0.1:6006/mcp and `npx shadcn mcp` over stdio. No MCP client or service is required for builds.
+
+## FE-03 · Patient fixture review
+
+Run `npm run dev:fixture` and open /patients. Use the Patient/Registry stories for read restrictions, create-only access, a stale edit, a blocked deletion, empty results and server failures. All examples are synthetic. The record ending in 003 simulates blocked deletion. Fixture audit and FHIR views are illustrative subsets. No browser storage is used.
+
+Pass the trusted MRN issuer URI as the App issuer prop alongside each immutable session, or set VITE_MRN_SYSTEM for a single issuer. This is the identifier namespace, never a tenant selector. Editing requires the issuer. The API remains responsible for field filtering, confirming issuer ownership, version checks, audit and preserving protected data on replacement. This branch does not connect a live identity provider or backend.

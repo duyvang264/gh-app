@@ -5,7 +5,11 @@ import { Button } from "./Button";
 import { cn } from "@/lib/utils";
 
 type Props = {
-  trigger: ReactElement;
+  trigger?: ReactElement;
+  cancelLabel?: string;
+  safeFocus?: boolean;
+  locked?: boolean;
+  returnTo?: HTMLElement | null;
   title: string;
   identifier: string;
   children: ReactNode;
@@ -34,12 +38,32 @@ export function Modal(props: Props) {
     error,
   } = props;
   return (
-    <Dialog.Root open={props.open} onOpenChange={props.onOpenChange}>
-      <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
+    <Dialog.Root
+      open={props.open}
+      onOpenChange={props.locked ? () => {} : props.onOpenChange}
+    >
+      {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 flex items-center justify-center bg-overlay md:p-6">
           <Dialog.Content
             data-slot="dialog-content"
+            onOpenAutoFocus={(e) => {
+              if (props.safeFocus) {
+                e.preventDefault();
+                document
+                  .querySelector<HTMLButtonElement>("[data-safe]")
+                  ?.focus();
+              }
+            }}
+            onCloseAutoFocus={(e) => {
+              if (!trigger) {
+                e.preventDefault();
+                (props.returnTo?.isConnected
+                  ? props.returnTo
+                  : document.querySelector<HTMLElement>("main a,main button")
+                )?.focus();
+              }
+            }}
             className={cn(
               "flex min-h-0 min-w-0 size-full max-h-full flex-col bg-card shadow-lg md:h-auto md:rounded-xl",
               size === "sm" ? "md:max-w-modal-sm" : "md:max-w-modal-md",
@@ -57,7 +81,7 @@ export function Modal(props: Props) {
                 </Dialog.Description>
               </div>
               <Dialog.Close asChild>
-                <Button iconLabel={"Đóng " + title}>
+                <Button disabled={props.locked} iconLabel={"Đóng " + title}>
                   <X aria-hidden />
                 </Button>
               </Dialog.Close>
@@ -73,8 +97,15 @@ export function Modal(props: Props) {
             </div>
             <footer className="flex flex-wrap justify-end gap-3 border-t p-4">
               <Dialog.Close asChild>
-                <Button variant="secondary" className="max-md:min-h-control-lg">
-                  {props.variant === "detail" ? "Đóng" : "Hủy"}
+                <Button
+                  data-safe=""
+                  disabled={props.locked}
+                  variant="secondary"
+                  className="max-md:min-h-control-lg"
+                >
+                  {props.variant === "detail"
+                    ? "Đóng"
+                    : (props.cancelLabel ?? "Hủy")}
                 </Button>
               </Dialog.Close>
               {props.variant !== "detail" && (

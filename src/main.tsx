@@ -1,6 +1,6 @@
 import "./theme.css";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { App } from "./App";
 
 async function start() {
@@ -9,9 +9,9 @@ async function start() {
       ? (await import("./fixture")).fixture("ALPHA")
       : { session: null };
   createRoot(document.getElementById("root")!).render(
-    <BrowserRouter>
-      <App {...props} />
-    </BrowserRouter>,
+    <RouterProvider
+      router={createBrowserRouter([{ path: "*", element: <App {...props} /> }])}
+    />,
   );
 }
 void start();
