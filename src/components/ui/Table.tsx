@@ -16,6 +16,7 @@ type Column<T> = ColumnDef<T> & {
   detail?: boolean;
 };
 type Props<T> = {
+  onRow?: (row: T) => void;
   label: string;
   columns: Column<T>[];
   rows: T[];
@@ -32,6 +33,7 @@ type Props<T> = {
 };
 
 export function Table<T>({
+  onRow,
   label,
   columns,
   rows,
@@ -53,6 +55,7 @@ export function Table<T>({
     getCoreRowModel: getCoreRowModel(),
     state: { sorting },
     manualSorting: true,
+    enableSortingRemoval: false,
     manualPagination: true,
     enableMultiSort: false,
     onSortingChange,
@@ -69,14 +72,44 @@ export function Table<T>({
       {toolbar && (
         <div className="flex flex-wrap items-end gap-3 p-4">{toolbar}</div>
       )}
-      <div className="overflow-x-auto">
+      {onSortingChange && onRow && (
+        <label className="flex items-center gap-2 p-3 lg:hidden">
+          Sắp xếp
+          <select
+            className="min-h-control-md min-w-0 rounded-md border border-input bg-card px-2"
+            value={sorting[0] ? sorting[0].id + ":" + sorting[0].desc : ""}
+            onChange={(e) => {
+              const [id, desc] = e.target.value.split(":");
+              onSortingChange([{ id, desc: desc === "true" }]);
+            }}
+          >
+            {!sorting.length && <option value="">Mặc định</option>}
+            {table
+              .getFlatHeaders()
+              .filter((h) => h.column.getCanSort())
+              .flatMap((h) =>
+                [false, true].map((desc) => (
+                  <option key={h.id + desc} value={h.id + ":" + desc}>
+                    {h.column.columnDef.header as string} {desc ? "↓" : "↑"}
+                  </option>
+                )),
+              )}
+          </select>
+        </label>
+      )}
+      <div className="overflow-x-auto md:max-h-[calc(100dvh-var(--spacing-header-default)*4)]">
         <table
           data-slot="table"
           aria-label={label}
           aria-busy={state === "loading"}
           className="w-full text-left max-md:block"
         >
-          <thead className="bg-muted text-text-secondary max-md:block">
+          <thead
+            className={cn(
+              "md:sticky md:top-0 bg-muted text-text-secondary",
+              onRow ? "max-md:hidden" : "max-md:block",
+            )}
+          >
             <tr className={cn(height, "max-md:flex max-md:flex-wrap")}>
               {table.getFlatHeaders().map(({ column }, i) => {
                 const sort = column.getIsSorted();
@@ -133,8 +166,18 @@ export function Table<T>({
               table.getRowModel().rows.map((row) => (
                 <tr
                   key={row.id}
+                  onClick={(e) => {
+                    if (
+                      !(e.target as Element).closest(
+                        "button,a,input,select,summary,[role=menu]",
+                      ) &&
+                      !window.getSelection()?.toString()
+                    )
+                      onRow?.(row.original);
+                  }}
                   className={cn(
                     height,
+                    onRow && "cursor-pointer",
                     "border-t bg-card hover:bg-accent focus-within:bg-surface-selected max-md:grid max-md:gap-2 max-md:rounded-lg max-md:p-4",
                   )}
                 >
@@ -147,17 +190,14 @@ export function Table<T>({
                       <th
                         scope="row"
                         key={cell.id}
-                        className="type-strong bg-inherit md:sticky md:left-0 md:px-3 md:whitespace-nowrap"
+                        className="type-strong bg-inherit md:sticky md:left-0 md:px-3 md:py-3"
                       >
                         {value}
                       </th>
                     ) : (
                       <td
                         key={cell.id}
-                        className={cn(
-                          "md:px-3 md:whitespace-nowrap",
-                          visibility(i),
-                        )}
+                        className={cn("md:px-3 md:py-3", visibility(i))}
                       >
                         <span className="type-caption mr-2 text-text-secondary md:hidden">
                           {columns[i].header}

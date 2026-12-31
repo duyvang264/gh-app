@@ -1,152 +1,177 @@
-import { useEffect, useMemo } from "react";
-import { Link, Navigate, Routes, Route, useParams } from "react-router-dom";
+import { useMemo, useEffect, useState } from "react";
+import {
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useParams,
+} from "react-router-dom";
 import {
   QueryClient,
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
-import i18next from "i18next";
 import { patients, RestError, type Session } from "./rest";
+import {
+  PatientContext,
+  Failure,
+  usePatients,
+} from "./components/patient/shared";
+import { Registry, initial } from "./components/patient/Registry";
+import { Detail } from "./components/patient/Detail";
+import { PatientForm } from "./components/patient/PatientForm";
 
-const vi = {
-  list: "Bệnh nhân",
-  detail: "Chi tiết bệnh nhân",
-  create: "Thêm bệnh nhân",
-  edit: "Sửa bệnh nhân",
-  login: "Vui lòng đăng nhập",
-  denied: "Không có quyền truy cập",
-  missing: "Không tìm thấy",
-  loading: "Đang tải",
-  failure: "Không thể tải dữ liệu",
-  conflict: "Phiên bản đã thay đổi",
-};
-void i18next.init({
-  lng: "vi",
-  resources: { vi: { translation: vi } },
-  initAsync: false,
-});
-const t = (key: keyof typeof vi) => i18next.t(key);
-
-type Api = ReturnType<typeof patients>;
-function errorMessage(error: unknown) {
-  return (
-    <p role="alert">{t(error instanceof RestError ? error.kind : "failure")}</p>
-  );
-}
-function List({ api }: { api: Api }) {
+function RecordPage({ edit = false }: { edit?: boolean }) {
+  const { id = "" } = useParams(),
+    { api } = usePatients();
   const query = useQuery({
-    queryKey: ["patients"],
-    queryFn: ({ signal }) => api.list(signal),
-  });
-  if (query.isError) return errorMessage(query.error);
-  if (query.isPending) return <p>{t("loading")}</p>;
-  return (
-    <ul>
-      {query.data.content.map((row) => (
-        <li key={row.id}>
-          <Link to={"/patients/" + row.id}>
-            {row.displayName || t("detail")}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-function RecordView({ api, edit }: { api: Api; edit: boolean }) {
-  const { id = "" } = useParams();
-  const query = useQuery({
-    queryKey: ["patients", id],
+    queryKey: ["patient", id, edit ? "edit" : "view"],
     queryFn: ({ signal }) => api.detail(id, signal),
+    refetchOnReconnect: false,
   });
-  if (query.isError) return errorMessage(query.error);
-  if (query.isPending) return <p>{t("loading")}</p>;
-  const name = query.data.names[0];
+  if (query.isError)
+    return <Failure error={query.error} retry={query.refetch} />;
   return (
     <>
-      <p>{name?.text ?? name?.family}</p>
-      {edit && <Link to={"/patients/" + id + "/edit"}>{t("edit")}</Link>}
+      <h1>{edit ? "Sửa bệnh nhân" : "Chi tiết bệnh nhân"}</h1>
+      {query.isPending ? (
+        <div role="status" className="rounded-lg bg-muted p-6">
+          Đang tải…
+        </div>
+      ) : edit ? (
+        <PatientForm key={id} patient={query.data} />
+      ) : (
+        <Detail key={id} patient={query.data} />
+      )}
     </>
   );
 }
-
-type Props = { session: Session | null; transport?: typeof fetch };
-export function App({ session, transport }: Props) {
-  const { client, scope } = useMemo(
-    () => ({
-      scope: crypto.randomUUID(),
-      client: new QueryClient({
+function Pages() {
+  const { can } = usePatients();
+  const [filters, set] = useState(initial);
+  const { pathname } = useLocation();
+  const read = can("read"),
+    list = read && can("search");
+  const denied = <Failure error={new RestError(403)} />;
+  return (
+    <>
+      {pathname !== "/patients" && list && (
+        <Link to="/patients">← Danh sách bệnh nhân</Link>
+      )}
+      <Routes>
+        <Route path="/" element={<Navigate replace to="/patients" />} />
+        <Route
+          path="/patients"
+          element={list ? <Registry filters={filters} set={set} /> : denied}
+        />
+        <Route
+          path="/patients/new"
+          element={
+            can("create") ? (
+              <>
+                <h1>Thêm bệnh nhân</h1>
+                <PatientForm />
+              </>
+            ) : (
+              denied
+            )
+          }
+        />
+        <Route path="/patients/:id" element={read ? <RecordPage /> : denied} />
+        <Route
+          path="/patients/:id/edit"
+          element={read && can("update") ? <RecordPage edit /> : denied}
+        />
+        <Route
+          path="/done"
+          element={
+            can("create") ? (
+              <Link to="/patients/new">Thêm bệnh nhân khác</Link>
+            ) : (
+              denied
+            )
+          }
+        />
+        <Route path="*" element={<p>Không tìm thấy</p>} />
+      </Routes>
+    </>
+  );
+}
+type Props = {
+  session: Session | null;
+  transport?: typeof fetch;
+  issuer?: string;
+};
+export function App({
+  session,
+  transport,
+  issuer = import.meta.env.VITE_MRN_SYSTEM ?? "",
+}: Props) {
+  const scope = useMemo(
+    () => crypto.randomUUID(),
+    [session, transport, issuer],
+  );
+  if (!session?.principal || !session.tenantId || !session.accessToken)
+    return <p>Vui lòng đăng nhập</p>;
+  return (
+    <Workspace
+      key={scope}
+      session={session}
+      transport={transport}
+      issuer={issuer}
+    />
+  );
+}
+function Workspace({
+  session,
+  transport,
+  issuer,
+}: Props & { session: Session; issuer: string }) {
+  const [message, notice] = useState("");
+  const [client] = useState(
+    () =>
+      new QueryClient({
         defaultOptions: {
           queries: { retry: false, gcTime: 0, refetchOnWindowFocus: false },
+          mutations: { retry: false },
         },
       }),
-    }),
-    [session, transport],
   );
-  useEffect(() => () => client.clear(), [client]);
-  if (!session?.principal || !session.tenantId || !session.accessToken)
-    return <p>{t("login")}</p>;
-  const api = patients(session, transport, transport ? "/api/v1" : undefined);
+  const [controller] = useState(() => new AbortController());
+  useEffect(
+    () => () => {
+      controller.abort();
+      client.clear();
+    },
+    [controller, client],
+  );
   const can = (permission: string) =>
     session.permissions.includes("patient:" + permission);
-  const read = can("read"),
-    search = read && can("search"),
-    edit = read && can("update");
-  const denied = <p role="alert">{t("denied")}</p>;
+  const api = patients(session, transport, transport ? "/api/v1" : undefined);
   return (
-    <QueryClientProvider client={client} key={scope}>
-      <nav>
-        {search && <Link to="/patients">{t("list")}</Link>}{" "}
-        {can("create") && <Link to="/patients/new">{t("create")}</Link>}
-      </nav>
-      <main>
-        <Routes>
-          <Route path="/" element={<Navigate replace to="/patients" />} />
-          <Route
-            path="/patients"
-            element={
-              search ? (
-                <>
-                  <h1>{t("list")}</h1>
-                  <List api={api} />
-                </>
-              ) : (
-                denied
-              )
-            }
-          />
-          <Route
-            path="/patients/new"
-            element={can("create") ? <h1>{t("create")}</h1> : denied}
-          />
-          <Route
-            path="/patients/:id"
-            element={
-              read ? (
-                <>
-                  <h1>{t("detail")}</h1>
-                  <RecordView api={api} edit={edit} />
-                </>
-              ) : (
-                denied
-              )
-            }
-          />
-          <Route
-            path="/patients/:id/edit"
-            element={
-              edit ? (
-                <>
-                  <h1>{t("edit")}</h1>
-                  <RecordView api={api} edit={false} />
-                </>
-              ) : (
-                denied
-              )
-            }
-          />
-          <Route path="*" element={<p>{t("missing")}</p>} />
-        </Routes>
-      </main>
+    <QueryClientProvider client={client}>
+      <PatientContext.Provider
+        value={{ api, issuer, can, signal: controller.signal, notice }}
+      >
+        <main className="mx-auto grid max-w-container-content gap-6 p-4 wrap-anywhere md:p-6 lg:p-10">
+          {message && (
+            <div
+              role="status"
+              className="flex items-center justify-between rounded-md border bg-card p-3"
+            >
+              {message}
+              <button
+                className="min-h-control-sm px-2"
+                onClick={() => notice("")}
+              >
+                Đóng
+              </button>
+            </div>
+          )}
+          <Pages />
+        </main>
+      </PatientContext.Provider>
     </QueryClientProvider>
   );
 }
