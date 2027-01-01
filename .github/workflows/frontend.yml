@@ -1,7 +1,7 @@
 name: Frontend
 on:
   push:
-    branches: [main, fe-02, fe-03]
+    branches: [main, fe-02, fe-03, fe-04]
   pull_request:
 permissions:
   contents: read
@@ -25,3 +25,24 @@ jobs:
       - run: npm run build
       - run: npm run test:components
       - run: npm run build-storybook
+  e2e-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global npm@11.21.3
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: synthetic-traces-${{ github.run_attempt }}
+          path: test-results/**/trace.zip
+          retention-days: 3
+          if-no-files-found: ignore
