@@ -80,12 +80,19 @@ it.each([
   [409, "conflict"],
 ] as const)("maps %i", async (status, kind) => {
   const errors = [{ code: "GH-PAT-004", field: "Patient.name" }];
-  const api = patients(alpha.session, async () =>
-    Response.json({ errors }, { status }),
+  const denied = vi.fn();
+  const api = patients(
+    alpha.session,
+    async () => Response.json({ errors }, { status }),
+    "/api/v1",
+    denied,
   );
   await expect(
     api.detail(id, new AbortController().signal),
   ).rejects.toMatchObject({ kind, errors });
+  expect(denied.mock.calls).toEqual(
+    status === 401 || status === 403 ? [[status]] : [],
+  );
 });
 it("keeps blocked deletion distinct from a stale version", () => {
   expect(new RestError(409, [{ code: "GH-PAT-053" }]).kind).toBe("failure");

@@ -23,6 +23,8 @@ const labels: Record<string, string> = {
   identifier: "Định danh",
   family: "Họ",
   given: "Tên",
+  phone: "Điện thoại",
+  email: "Email",
   city: "Thành phố",
   postalCode: "Mã bưu chính",
   country: "Quốc gia",
@@ -51,6 +53,7 @@ export function Registry({
 }) {
   const { api, can } = usePatients(),
     nav = useNavigate();
+  const sensitive = can("read-sensitive");
   const [term, setTerm] = useState(f.values.q ?? "");
   useEffect(() => {
     const timer = setTimeout(() => setTerm(f.values.q?.trim() ?? ""), 300);
@@ -59,14 +62,17 @@ export function Registry({
   const { q = "", birthDateFrom: from, birthDateTo: to } = f.values;
   const invalid = !!(from || to) && (!from || !to || from > to);
   const short = q.trim().length === 1;
-  const active = Object.entries(f.values).filter(([, v]) => v?.trim());
+  const active = Object.entries(f.values).filter(
+    ([key, v]) =>
+      v?.trim() && (sensitive || !["q", "identifier"].includes(key)),
+  );
   const params = new URLSearchParams({
     page: String(f.page),
     size: String(f.size),
   });
   for (const [key, value] of active)
     if (key !== "q") params.set(key, value.trim());
-  if (term) params.set("q", term);
+  if (term && sensitive) params.set("q", term);
   for (const k of f.sort.id === "family" ? ["family", "given"] : [f.sort.id])
     params.append("sort", k + "," + (f.sort.desc ? "desc" : "asc"));
   const pending = term !== q.trim();
@@ -180,7 +186,7 @@ export function Registry({
         )}
       </header>
       <div className="grid items-end gap-3 md:grid-cols-2 lg:grid-cols-6 lg:[&>*:first-child]:col-span-2">
-        {field("q")}
+        {sensitive ? field("q") : field("family")}
         <div className="hidden lg:contents">
           {field("active")}
           {field("gender")}
@@ -202,10 +208,11 @@ export function Registry({
             {!f.range && field("birthDate")}
           </div>
           {[
-            "identifier",
-            "family",
+            ...(sensitive ? ["identifier", "family"] : []),
             "given",
             "deceased",
+            "phone",
+            "email",
             "city",
             "postalCode",
             "country",

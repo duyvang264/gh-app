@@ -30,6 +30,7 @@ export function patients(
   session: Session,
   transport: typeof fetch = fetch,
   base = import.meta.env.VITE_API_BASE_URL ?? "/api/v1",
+  onDenied?: (status: number) => void,
 ) {
   if (!/^\/(?:[\w-]+\/)*[\w-]+$/.test(base))
     throw new Error("Expected same-origin API path");
@@ -41,6 +42,8 @@ export function patients(
     version?: number,
     fhir = false,
   ) {
+    const token = session.accessToken;
+    if (!token || signal.aborted) throw new RestError(401);
     const response = await transport(
       (fhir ? "/fhir/Patient" : base + "/patients") + path,
       {
@@ -50,7 +53,7 @@ export function patients(
         cache: "no-store",
         redirect: "error",
         headers: {
-          Authorization: "Bearer " + session.accessToken,
+          Authorization: "Bearer " + token,
           Accept: fhir
             ? "application/fhir+json"
             : "application/json, application/problem+json",
@@ -60,6 +63,11 @@ export function patients(
       },
     );
     if (!response.ok) {
+      if (
+        !signal.aborted &&
+        (response.status === 401 || response.status === 403)
+      )
+        onDenied?.(response.status);
       const problem = z
         .object({ errors: z.array(issue) })
         .safeParse(await response.json().catch(() => null));

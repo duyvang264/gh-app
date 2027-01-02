@@ -6,7 +6,7 @@ import {
   UNSAFE_DataRouterContext,
 } from "react-router-dom";
 import { useForm, FormProvider } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
@@ -94,6 +94,7 @@ function prepare(d: Draft): Draft {
 export function PatientForm({ patient }: { patient?: Patient }) {
   const { api, issuer, can, notice, signal } = usePatients(),
     nav = useNavigate();
+  const cache = useQueryClient();
   const router = useContext(UNSAFE_DataRouterContext);
   const [loaded, replace] = useState(patient);
   const accepted = useRef(false);
@@ -129,8 +130,9 @@ export function PatientForm({ patient }: { patient?: Patient }) {
     onSuccess: (saved) => {
       if (signal.aborted) return;
       accepted.current = true;
+      void cache.invalidateQueries({ queryKey: ["patient"] });
       notice(
-        saved.warnings?.length
+        saved.warnings?.some((issue) => issue.code === "GH-PAT-024")
           ? "Đã lưu. Có cảnh báo về định danh, vui lòng kiểm tra hồ sơ."
           : "Đã lưu hồ sơ.",
       );
