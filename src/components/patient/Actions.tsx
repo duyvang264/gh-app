@@ -58,6 +58,8 @@ export function Actions({
       reset();
       notice(actions[action] + " thành công");
       if (detail && action === "delete") {
+        cache.removeQueries({ queryKey: ["patient", row.id] });
+        void cache.invalidateQueries({ queryKey: ["patient", "list"] });
         navigate(can("search") ? "/patients" : "/done", { replace: true });
         return;
       }

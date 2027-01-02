@@ -127,3 +127,24 @@ it("guards direct access and separates absent from false filters", async () => {
       .totalElements,
   ).toBe(1);
 });
+
+it("requires a host for telecom URLs while preserving absolute identifier URIs", () => {
+  const draft = {
+    names: [{ family: "Synthetic" }],
+    identifiers: [{ system: "urn:example:external", value: "X" }],
+    telecoms: [
+      { system: "url" as const, value: "mailto:synthetic@example.invalid" },
+    ],
+  };
+  expect(errors(draft, "urn:mrn", false)).toHaveProperty("telecoms.0.value");
+  expect(
+    errors(
+      {
+        ...draft,
+        telecoms: [{ system: "url", value: "https://example.invalid" }],
+      },
+      "urn:mrn",
+      false,
+    ),
+  ).toEqual({});
+});

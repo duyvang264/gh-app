@@ -102,10 +102,12 @@ type Props = {
   session: Session | null;
   transport?: typeof fetch;
   issuer?: string;
+  onDenied?: (status: number) => void;
 };
 export function App({
   session,
   transport,
+  onDenied,
   issuer = import.meta.env.VITE_MRN_SYSTEM ?? "",
 }: Props) {
   const scope = useMemo(
@@ -120,6 +122,7 @@ export function App({
       session={session}
       transport={transport}
       issuer={issuer}
+      onDenied={onDenied}
     />
   );
 }
@@ -127,6 +130,7 @@ function Workspace({
   session,
   transport,
   issuer,
+  onDenied,
 }: Props & { session: Session; issuer: string }) {
   const [message, notice] = useState("");
   const [client] = useState(
@@ -148,7 +152,12 @@ function Workspace({
   );
   const can = (permission: string) =>
     session.permissions.includes("patient:" + permission);
-  const api = patients(session, transport, transport ? "/api/v1" : undefined);
+  const api = patients(
+    session,
+    transport,
+    transport ? "/api/v1" : undefined,
+    onDenied,
+  );
   return (
     <QueryClientProvider client={client}>
       <PatientContext.Provider

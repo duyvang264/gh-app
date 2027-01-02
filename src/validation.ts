@@ -10,6 +10,18 @@ export function validDate(value: string) {
       .success
   );
 }
+function validContactUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return (
+      /^[a-z][a-z0-9+.-]*:\/\//i.test(value) &&
+      !!url.hostname &&
+      !/\s/.test(value)
+    );
+  } catch {
+    return false;
+  }
+}
 export function compact(value: unknown): unknown {
   if (typeof value === "string") return value.trim() || undefined;
   if (Array.isArray(value)) return value.map(compact).filter((v) => v != null);
@@ -66,7 +78,7 @@ export function errors(d: Draft, issuer: string, allowSensitive: boolean) {
       if (
         t.value &&
         ((t.system === "email" && !z.email().safeParse(t.value).success) ||
-          (t.system === "url" && !z.url().safeParse(t.value).success) ||
+          (t.system === "url" && !validContactUrl(t.value)) ||
           (["sms", "phone", "fax"].includes(t.system ?? "") &&
             !/\d/.test(t.value)))
       )

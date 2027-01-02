@@ -1,7 +1,7 @@
 name: Frontend
 on:
   push:
-    branches: [main, fe-02, fe-03, fe-04]
+    branches: [main, fe-02, fe-03, fe-04, fe-04-live]
   pull_request:
 permissions:
   contents: read
